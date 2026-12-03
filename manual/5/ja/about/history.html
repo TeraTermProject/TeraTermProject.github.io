@@ -58,9 +58,17 @@
       </li>
       <li>
         接続先ホスト名を Unicode で扱うようにし、国際化ドメイン名(IDN,Internationalized Domain Name)のホストへ接続できるようにした。
-        (<a href="https://github.com/TeraTermProject/teraterm/issues/1493" target="_blank">issue #1493</a>)<br>
-        変更前は ANSI 文字列で保持していたため、変換できない文字は "?" に置き換えられていた。<br>
-        接続先ホスト名を Unicode で保持し、名前解決時に Punycode(ACE 形式) へ変換して DNS へ問い合わせるようにした。
+        <ul>
+          <li>
+            接続先ホスト名を Unicode で保持し、名前解決時に Punycode(ACE 形式) へ変換して DNS へ問い合わせるようにした。
+            (<a href="https://github.com/TeraTermProject/teraterm/issues/1493" target="_blank">issue #1493</a>)<br>
+            変更前は ANSI 文字列で保持していたため、変換できない文字は "?" に置き換えられていた。
+          </li>
+          <li>
+            ssh_known_hosts の文字コードを ANSI から UTF-8 とした(ホスト名を UTF-8 で扱うようにした)。
+            (<a href="https://github.com/TeraTermProject/teraterm/issues/1616" target="_blank">issue #1616</a>)
+          </li>
+        </ul>
       </li>
       <li>
         プラグイン(TTX)のソケットフック TTXSockHooks に、ホスト名,ポート名を UTF-16 で受け取る PWSAAsyncGetAddrInfoW を追加した。
@@ -75,6 +83,27 @@
         シリアルポート設定から<a href="../menu/setup-additional-serialport.html#Property">デバイスマネージャのプロパティ</a>を表示できるようにした。
         (<a href="https://github.com/TeraTermProject/teraterm/issues/1529" target="_blank">issue #1529</a>)
       </li>
+      <li>
+        Unicode の文字情報を Unicode 18.0 に更新した。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1568" target="_blank">issue #1568</a>)
+      </li>
+      <li>
+        <a href="../menu/file-log.html#LoggingDialog">"Log" ダイアログボックス</a>と<a href="../menu/setup-additional-log.html#LoggingDialog">Additional settings / "Log" タブ ([Setup] メニュー)</a>に
+        "Logging" ダイアログボックスを通常サイズで表示するオプションを追加した。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1576" target="_blank">issue #1576</a>)
+      </li>
+      <li>
+        MACRO: <a href="../macro/command/logopen.html">logopen</a> コマンドに "Logging" ダイアログボックスを通常サイズで表示する &lt;logging dialog show state&gt; オプションを追加した。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1576" target="_blank">issue #1576</a>)
+      </li>
+      <li>
+        MACRO: <a href="../macro/command/loginfo.html">loginfo</a> コマンドに "Logging" ダイアログボックスの表示状態(最小化、通常表示)を取得するオプションを追加した。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1576" target="_blank">issue #1576</a>)
+      </li>
+      <li>
+        プリンタコントローラモードで、<a href="../setup/teraterm-prn.html#direct">PassThruPort</a> に指定したポートを開けないとき、エラーメッセージを表示するようにした。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1628" target="_blank">issue #1628</a>)
+      </li>
     </ul>
   </li>
 
@@ -84,6 +113,23 @@
         AWS 環境で、長時間切断されていた RDP セッションへ再接続した際、VT Window の背景画像が非表示になることがある不具合を修正した。
         (<a href="https://github.com/TeraTermProject/teraterm/issues/1534" target="_blank">issue #1534</a>)
       </li>
+      <li>
+        範囲選択した状態で右クリック(または中クリック)で貼り付けると、範囲選択が解除される不具合を修正した。
+        5.7.0 からの不具合。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1596" target="_blank">issue #1596</a>)<br>
+        <a href="../menu/setup-additional-copy-and-paste.html#SelectOnlyByLButton">SelectOnlyByLButton</a> が on (デフォルト)のとき、
+        右クリック,中クリックでは選択を開始しないようにした。
+      </li>
+      <li>
+        MACRO: <a href="../macro/command/getspecialfolder.html">getspecialfolder</a> マクロコマンドで、正しくないフォルダの種類を指定すると ttpmacro.exe がクラッシュする不具合を修正した。
+        5.0 からの不具合。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1634" target="_blank">issue #1634</a>)
+      </li>
+      <li>
+        プリンタコントローラモード(ESC [ 5 i から ESC [ 4 i の間)で受信したデータが、プリンタへの出力に加えて VT Window への表示,ログへの記録,マクロへの出力もされる不具合を修正した。
+        5.0 からの不具合。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1628" target="_blank">issue #1628</a>)<br>
+      </li>
     </ul>
   </li>
 
@@ -91,9 +137,14 @@
     <ul>
       <li><a href="#ttssh_3.8.0">TTSSH 3.8.0</a> へ差し替えた。</li>
       <li><a href="#ttproxy_1.0.0.28">TTProxy 1.0.0.28</a> へ差し替えた。</li>
+      <li><a href="#ttmenu_1.25">TeraTerm Menu 1.25</a> へ差し替えた。</li>
       <li>
         TTXCopyIniFile プラグインと同等の機能が既に Tera Term に実装済みのため、ビルド対象から除外した。
         (<a href="https://github.com/TeraTermProject/teraterm/issues/1544" target="_blank">issue #1544</a>)
+      </li>
+      <li>
+        インストーラに使用している Inno Setup のバージョンを <a href="https://jrsoftware.org/files/is7-whatsnew.htm#7.1.1" target="_blank">7.1.1</a> へ差し替えた。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1599" target="_blank">issue #1599</a>)
       </li>
     </ul>
   </li>
@@ -4431,26 +4482,38 @@
 
 <h3 id="ttssh_3.8.0">YYYY.MM.DD (Ver 3.8.0 not released yet)</h3>
 <ul class="history">
-  <!--li>変更
+  <li>変更
     <ul>
       <li>
+        known_hosts のホスト名の照合で、英字(ASCII)の大文字と小文字を区別しないようにした。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1601" target="_blank">issue #1601</a>)<br>
+        変更前は、例えば host.example.com のホスト鍵が known_hosts に記録されていても Host.example.com へ接続すると未知のホストとして扱われ、ホスト鍵が重複して追加されていた。
       </li>
     </ul>
-  </li-->
+  </li>
 
-  <!--li>バグ修正
+  <li>バグ修正
     <ul>
       <li>
+        <a href="../menu/file-ssh-scp.html#receive">SSH SCP受信</a>時、To欄に日本語を含む既存フォルダを指定すると、保存先フォルダではなく保存ファイル名として扱われる不具合を修正した。
+        3.5.2 (Tera Term 5.5.2)からの不具合。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1636" target="_blank">issue #1636</a>)
       </li>
     </ul>
-  </li-->
+  </li>
 
-  <!--li>その他
+  <li>その他
     <ul>
       <li>
+        zlib 1.4 へ差し替えた。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1619" target="_blank">issue #1619</a>)
+      </li>
+      <li>
+        LibreSSL 4.4.1 へ差し替えた。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1618" target="_blank">issue #1618</a>)
       </li>
     </ul>
-  </li-->
+  </li>
 </ul>
 
 <h3 id="ttssh_3.7.1">2026.10.09 (Ver 3.7.1)</h3>
@@ -6758,6 +6821,15 @@
 
 
 <h2 id="ttmenu">TeraTerm Menu</h2>
+
+<h3 id="ttmenu_1.25">YYYY.MM.DD (Ver 1.25 not released yet)</h3>
+<ul class="history">
+      <li>
+        iniファイル使用時、設定ダイアログからの入力で登録名に "]" が含まれる場合にエラーを表示するようにした。
+        (<a href="https://github.com/TeraTermProject/teraterm/issues/1617" target="_blank">issue #1617</a>)<br>
+        <a href="https://github.com/TeraTermProject/teraterm/tree/main/installer/ttpmenu" target="_blank">レジストリからiniファイルへの変換スクリプト</a>を登録名に含まれる "]" を削除するよう修正した。
+      </li>
+</ul>
 
 <h3 id="ttmenu_1.24">2026.09.04 (Ver 1.24)</h3>
 <ul class="history">
