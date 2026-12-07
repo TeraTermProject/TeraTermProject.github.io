@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- meta http-equiv="Content-Type" content="text/html; charset=UTF-8" -->
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <link rel="stylesheet" type="text/css" href="sa.css">
+  <title>Tera Termにおける複数の脆弱性</title>
+  <style>
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  background: #f8f8f8;
+  font-weight: 600;
+  color: #555;
+}
+
+tbody tr:hover {
+  background: #fafafa;
+}
+  </style>
+</head>
+
+<body>
+  <h1>Tera Termにおける複数の脆弱性</h1>
+  <p>
+    公開日: 2026-12-07
+  </p>
+
+  <h2>概要</h2>
+  <p>
+    Tera Term は SSH 接続を可能にするプラグイン TTSSH2 と、プロキシ接続を可能にするプラグイン TTProxy を同梱しています。
+  </p>
+  <table>
+    <tr><th>No.</th><th>対象</th><th>概要</th></tr>
+    <tr><td><a href="#detail-1">1</a></td><td>TTSSH2</td><td>SCP 受信時の整数アンダーフロー</td></tr>
+    <tr><td><a href="#detail-2">2</a></td><td>Tera Term</td><td>タブストップ設定における境界外書き込み</td></tr>
+    <tr><td><a href="#detail-3">3</a></td><td>TTProxy</td><td>SOCKS5 プロキシ応答処理における境界外書き込み</td></tr>
+    <tr><td><a href="#detail-4">4</a></td><td>TTSSH2</td><td>SSH2 パケット長処理における境界外アクセス</td></tr>
+    <tr><td><a href="#detail-5">5</a></td><td>TTSSH2</td><td>SSH の mpint、EC point 処理における境界外読み取り</td></tr>
+    <tr><td><a href="#detail-6">6</a></td><td>Tera Term</td><td>B-Plus 受信処理における境界外読み取り</td></tr>
+    <tr><td><a href="#detail-7">7</a></td><td>TTProxy</td><td>HTTP プロキシ応答処理における戻り値の未確認</td></tr>
+  </table>
+
+  <h2 id="detail">各脆弱性の詳細</h2>
+  <h3 id="detail-1">SCP 受信時の整数アンダーフロー</h3>
+  <h4>対象バージョン</h4>
+  <p>TTSSH2 2.45 (TeraTerm Pro 4.57) から 3.7.1 (Tera Term 5.7.1)</p>
+  <h4>内容</h4>
+  <p>SCP でのファイル受信時に、サーバーから長さ 0 のデータパケットを受け取るとコピーサイズの計算で整数アンダーフローすることがあり、その場合にスタックバッファオーバーフローが発生します。</p>
+  <h4>影響</h4>
+  <p>その結果として、Tera Term が異常終了したり、環境によっては任意のコードを実行されたりする可能性があります。</p>
+
+  <h3 id="detail-2">タブストップ設定における境界外書き込み</h3>
+  <h4>対象バージョン</h4>
+  <p>少なくとも Tera Term Pro 2.3 から Tera Term 5.7.1</p>
+  <h4>内容</h4>
+  <p>接続先から受信した制御シーケンスでタブストップを設定する際、その数が固定長配列の上限(256)を超えると、配列の範囲外への書き込みが発生します。</p>
+  <h4>影響</h4>
+  <p>その結果として、Tera Term が異常終了したり、環境によっては任意のコードを実行されたりする可能性があります。</p>
+
+  <h3 id="detail-3">SOCKS5 プロキシ応答処理における境界外書き込み</h3>
+  <h4>対象バージョン</h4>
+  <p>少なくとも TTProxy 1.0.0.16 から 1.0.0.27</p>
+  <h4>内容</h4>
+  <p>TTProxy で SOCKS5 プロキシからの CONNECT 応答に長さ 255 のドメイン名が含まれていた場合、Off-by-one エラーにより受信バッファの範囲外への書き込みが発生します。</p>
+  <h4>影響</h4>
+  <p>その結果として、Tera Term が予期しない動作をしたり、異常終了したりする可能性があります。</p>
+
+  <h3 id="detail-4">SSH2 パケット長処理における境界外アクセス</h3>
+  <h4>対象バージョン</h4>
+  <p>TTSSH2 1.00 alpha1 (UTF-8 TeraTerm Pro 2.05) から 3.7.1 (Tera Term 5.7.1)</p>
+  <h4>内容</h4>
+  <p>受信した SSH2 パケットのパケット長とパディング長を正しく検証せずに処理するため、攻撃者が用意したサーバーに接続すると、メモリ範囲外の読み出しや書き込みが発生する可能性があります。</p>
+  <h4>影響</h4>
+  <p>その結果として、Tera Term が予期しない動作をしたり、異常終了したりする可能性があります。</p>
+
+  <h3 id="detail-5">SSH の mpint、EC point 処理における境界外読み取り</h3>
+  <h4>対象バージョン</h4>
+  <p>TTSSH2 1.00 alpha1 (UTF-8 TeraTerm Pro 2.05) から 3.7.1 (Tera Term 5.7.1)</p>
+  <h4>内容</h4>
+  <p>SSH サーバーから受信したデータに含まれる mpint、EC point の長さを検証せずに読み込むため、攻撃者が用意したサーバーに接続した場合、メモリ範囲外の読み出しが発生する可能性があります。</p>
+  <h4>影響</h4>
+  <p>その結果として、Tera Term が異常終了する可能性があります。</p>
+
+  <h3 id="detail-6">B-Plus 受信処理における境界外読み取り</h3>
+  <h4>対象バージョン</h4>
+  <p>少なくとも Tera Term Pro 2.3 から Tera Term 5.7.1</p>
+  <h4>内容</h4>
+  <p>ファイル転送プロトコル B-Plus の受信処理で、悪意ある接続先から細工された不正に短いパケットを受信すると、データ長の計算結果が符号付き整数から符号なし整数への変換により不正な値となり、バッファ外を読み取る可能性があります。</p>
+  <h4>影響</h4>
+  <p>その結果として、メモリ内容が受信ファイルへ書き込まれたり、Tera Term が異常終了したりする可能性があります。</p>
+
+  <h3 id="detail-7">HTTP プロキシ応答処理における戻り値の未確認</h3>
+  <h4>対象バージョン</h4>
+  <p>少なくとも TTProxy 1.0.0.16 から 1.0.0.27</p>
+  <h4>内容</h4>
+  <p>TTProxy で HTTP プロキシからの応答の1行目に空白が含まれない場合、NULL ポインタが atoi() に渡されます。</p>
+  <h4>影響</h4>
+  <p>その結果として、Tera Term が異常終了します。</p>
+
+  <h2>対応方法</h2>
+  <p>
+    Tera Term 5.7.2, TTSSH2 3.7.2, TTProxy 1.0.0.28 で問題が修正されました。Tera Term 5系の最新版を利用してください。<br>
+    Tera Term 4系向けの修正予定はありません。
+  </p>
+
+  <h2>謝辞</h2>
+  <p>
+    脆弱性発見者の valmet083 様、株式会社IHI 碓氷 真之 様、岩井良樹 様、およびご協力いただいた IPA, JPCERT/CC の方々に深く感謝申し上げます。
+  </p>
+
+  <h2>更新履歴</h2>
+  <ul>
+    <li>2026-12-07 脆弱性情報公開</li>
+  </ul>
+
+  <h2>連絡先</h2>
+  <p>メール: TeraTerm-<span class="nospam">nospam-</span>contact<svg class="atmark" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M14 15c2 2 5 1 5-3" fill="none" stroke="currentColor" stroke-width="2"/>
+  </svg>groups.io</p>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+  <head>
+  <!-- meta http-equiv="Content-Type" content="text/html; charset=UTF-8" -->
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <link rel="stylesheet" type="text/css" href="sa.css">
+  <title>Multiple vulnerabilities in Tera Term</title>
+  <style>
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  background: #f8f8f8;
+  font-weight: 600;
+  color: #555;
+}
+
+tbody tr:hover {
+  background: #fafafa;
+}
+  </style>
+</head>
+
+<body>
+  <h1>Multiple vulnerabilities in Tera Term</h1>
+  <p>
+    Release date: December 07, 2026
+  </p>
+
+  <h2>Overview</h2>
+  <p>
+    Tera Term bundles the TTSSH2 plugin, which enables SSH connections, and the TTProxy plugin, which enables proxy connections.
+  </p>
+  <table>
+    <tr><th>No.</th><th>Component</th><th>Overview</th></tr>
+    <tr><td><a href="#detail-1">1</a></td><td>TTSSH2</td><td>Integer underflow in SCP file reception</td></tr>
+    <tr><td><a href="#detail-2">2</a></td><td>Tera Term</td><td>Out-of-bounds write in tab stop setting</td></tr>
+    <tr><td><a href="#detail-3">3</a></td><td>TTProxy</td><td>Out-of-bounds write in SOCKS5 proxy reply handling</td></tr>
+    <tr><td><a href="#detail-4">4</a></td><td>TTSSH2</td><td>Out-of-bounds access in SSH2 packet length handling</td></tr>
+    <tr><td><a href="#detail-5">5</a></td><td>TTSSH2</td><td>Out-of-bounds read in SSH mpint and EC point handling</td></tr>
+    <tr><td><a href="#detail-6">6</a></td><td>Tera Term</td><td>Out-of-bounds read in B-Plus file reception</td></tr>
+    <tr><td><a href="#detail-7">7</a></td><td>TTProxy</td><td>Unchecked return value in HTTP proxy response handling</td></tr>
+  </table>
+
+  <h2 id="detail">Vulnerability Details</h2>
+  <h3 id="detail-1">Integer underflow in SCP file reception</h3>
+  <h4>Affected Versions</h4>
+  <p>TTSSH2 2.45 (TeraTerm Pro 4.57) through 3.7.1 (Tera Term 5.7.1)</p>
+  <h4>Description</h4>
+  <p>During SCP file reception, a zero-length data packet from the server may cause an integer underflow in the copy-size calculation, resulting in a stack buffer overflow.</p>
+  <h4>Imptact</h4>
+  <p>As a result, Tera Term may terminate abnormally or, depending on the environment, allow arbitrary code to be executed.</p>
+
+  <h3 id="detail-2">Out-of-bounds write in tab stop setting</h3>
+  <h4>Affected Versions</h4>
+  <p>Tera Term Pro 2.3 through Tera Term 5.7.1 (earlier versions may also be affected)</p>
+  <h4>Description</h4>
+  <p>When setting tab stops via control sequences received from the connected host, if their number exceeds the fixed-size array's limit (256), an out-of-bounds write to the array occurs.</p>
+  <h4>Imptact</h4>
+  <p>As a result, Tera Term may terminate abnormally or, depending on the environment, allow arbitrary code to be executed.</p>
+
+  <h3 id="detail-3">Out-of-bounds write in SOCKS5 proxy reply handling</h3>
+  <h4>Affected Versions</h4>
+  <p>Since at least TTProxy 1.0.0.16 through 1.0.0.27 (earlier versions may also be affected)</p>
+  <h4>Description</h4>
+  <p>In TTProxy, an off-by-one error causes an out-of-bounds write to the receive buffer when a CONNECT reply from a SOCKS5 proxy contains a domain name of length 255.</p>
+  <h4>Imptact</h4>
+  <p>As a result, Tera Term may behave unexpectedly or terminate abnormally.</p>
+
+  <h3 id="detail-4">Out-of-bounds access in SSH2 packet length handling</h3>
+  <h4>Affected Versions</h4>
+  <p>TTSSH2 1.00 alpha1 (UTF-8 TeraTerm Pro 2.05) through 3.7.1 (Tera Term 5.7.1)</p>
+  <h4>Description</h4>
+  <p>Because the packet length and padding length of received SSH2 packets are processed without proper validation, out-of-bounds memory reads or writes may occur when connecting to a server set up by an attacker.</p>
+  <h4>Imptact</h4>
+  <p>As a result, Tera Term may behave unexpectedly or terminate abnormally.</p>
+
+  <h3 id="detail-5">Out-of-bounds read in SSH mpint and EC point handling</h3>
+  <h4>Affected Versions</h4>
+  <p>TTSSH2 1.00 alpha1 (UTF-8 TeraTerm Pro 2.05) through 3.7.1 (Tera Term 5.7.1)</p>
+  <h4>Description</h4>
+  <p>Because the lengths of mpint and EC point values in data received from the SSH server are not validated before they are read, an out-of-bounds read may occur when connecting to a server set up by an attacker.</p>
+  <h4>Imptact</h4>
+  <p>As a result, Tera Term may terminate abnormally.</p>
+
+  <h3 id="detail-6">Out-of-bounds read in B-Plus file reception</h3>
+  <h4>Affected Versions</h4>
+  <p>Tera Term Pro 2.3 through Tera Term 5.7.1 (earlier versions may also be affected)</p>
+  <h4>Description</h4>
+  <p>When receiving files with the B-Plus file transfer protocol, receiving a crafted, abnormally short packet from a malicious connected host may cause the calculated data length to become an invalid value due to a signed-to-unsigned integer conversion, resulting in out-of-bounds memory reads.</p>
+  <h4>Imptact</h4>
+  <p>As a result, memory contents may be written to the received file, or Tera Term may terminate abnormally.</p>
+
+  <h3 id="detail-7">Unchecked return value in HTTP proxy response handling</h3>
+  <h4>Affected Versions</h4>
+  <p>Since at least TTProxy 1.0.0.16 through 1.0.0.27 (earlier versions may also be affected)</p>
+  <h4>Description</h4>
+  <p>In TTProxy, if the first line of a response from an HTTP proxy does not contain a space, a NULL pointer is passed to atoi().</p>
+  <h4>Imptact</h4>
+  <p>As a result, Tera Term terminates abnormally.</p>
+
+  <h2>Solution</h2>
+  <p>
+    Tera Term 5.7.2, TTSSH2 3.7.2, TTProxy 1.0.0.28. Please use the latest release in the Tera Term 5.x series.<br>
+    There are no plans to provide a fix for the Tera Term 4.x series.
+  </p>
+
+  <h2>Acknowledgment</h2>
+  <p>
+    Thank you for valmet083, Masayuki Usui of IHI Corporation, Yoshiki Iwai, IPA and JPCERT/CC relationship.
+  </p>
+
+  <h2>History</h2>
+  <ul>
+    <li>December 07, 2026 First release</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>Email: TeraTerm-<span class="nospam">nospam-</span>contact<svg class="atmark" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M14 15c2 2 5 1 5-3" fill="none" stroke="currentColor" stroke-width="2"/>
+  </svg>groups.io</p>
+</body>
+</html>
