@@ -1,3 +1,38 @@
+/*
+ * 画面幅によらない見た目 (文字、色、余白、罫線)
+ * 狭い画面のための調整は sa-responsive.css に書く。
+ */
+body {
+  color: #333;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.5;
+}
+h1 {
+  margin: 0 0 1rem;
+  letter-spacing: 0.01em;
+}
+h2 {
+  margin: 2.5rem 0 1rem;
+  font-size: 1.5rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+ul {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+}
+
 .nospam {
 	display: none;
 }
@@ -15,3 +50,55 @@ svg.atmark {
 	vertical-align: -0.15em;
 }
 
+table.summary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+table.summary th,
+table.summary td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #949494;
+  vertical-align: baseline;
+}
+
+table.summary th {
+  background: #e6e6e6;
+  border-bottom-color: #000;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+table.summary tbody tr:hover {
+  background: #fafafa;
+}
+
+.vuln {
+  margin: 2rem 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid #ddd;
+}
+.vuln:last-of-type {
+  padding-bottom: 1em;
+  border-bottom: 1px solid #ddd;
+}
+.vuln h3 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+.vuln dl {
+  display: grid;
+  grid-template-columns: 8em 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.vuln dt {
+  color: #333;
+  font-weight: 700;
+}
+.vuln dd {
+  margin: 0;
+}

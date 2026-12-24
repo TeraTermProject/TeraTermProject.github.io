@@ -1,0 +1,48 @@
+/*
+ * 狭い画面 (768px 未満) のための調整だけを書く
+ * 色や文字などの見た目は sa.css に書く。sa.css の後に読み込む。
+ */
+@media (max-width: 767.98px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 1.5rem 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  /* 概要の表: 横の余白を詰める */
+  table.summary th,
+  table.summary td {
+    padding: 0.75rem 0.5rem;
+  }
+  table.summary th:first-child,
+  table.summary td:first-child {
+    width: 2.75rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* 番号のリンクを指で押しやすくする (44px 四方) */
+  table.summary td:first-child a {
+    display: inline-block;
+    min-width: 2.75rem;
+    margin: -0.5rem 0;
+    padding: 0.5rem 0;
+    line-height: 1.75rem;
+  }
+
+  /* 各脆弱性の詳細: 項目名と内容を縦に並べる */
+  .vuln dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .vuln dd + dt {
+    margin-top: 0.75rem;
+  }
+}
