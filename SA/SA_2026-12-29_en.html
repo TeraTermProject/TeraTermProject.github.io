@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- meta http-equiv="Content-Type" content="text/html; charset=UTF-8" -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <link rel="stylesheet" type="text/css" href="sa.css">
+  <link rel="stylesheet" type="text/css" href="sa-responsive.css">
+  <title>Multiple vulnerabilities in TTSSH2</title>
+</head>
+
+<body>
+  <h1>Multiple vulnerabilities in TTSSH2</h1>
+  <p>
+    Release date: December 29, 2026
+  </p>
+
+  <h2>Overview</h2>
+  <p>
+    Tera Term bundles the TTSSH2 plugin, which enables SSH connections.<br>
+    TTSSH2 contains multiple vulnerabilities.
+  </p>
+  <table class="summary">
+    <thead>
+      <tr><th>No.</th><th>Overview</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><a href="#detail-1">1</a></td><td>Improper verification of host key signatures</td></tr>
+      <tr><td><a href="#detail-2">2</a></td><td>Key exchange continues after host key signature verification fails, and encryption may start without keys being set</td></tr>
+      <tr><td><a href="#detail-3">3</a></td><td>Signatures of RSA host keys shorter than 768 bits are not verified when short RSA host keys are allowed</td></tr>
+      <tr><td><a href="#detail-4">4</a></td><td>Heap corruption and out-of-bounds memory read caused by a crafted RSA key signature</td></tr>
+      <tr><td><a href="#detail-5">5</a></td><td>Out-of-bounds memory read caused by a crafted DSA key signature</td></tr>
+      <tr><td><a href="#detail-6">6</a></td><td>Random numbers continue to be generated after random number generator initialization fails</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="detail">Vulnerability Details</h2>
+  <section class="vuln" id="detail-1">
+    <h3>Improper verification of host key signatures</h3>
+    <dl>
+      <dt>Affected Versions</dt>
+      <dd>TTSSH2 3.7.0 (Tera Term 5.7.0) through 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>Description</dt>
+      <dd>
+        The return value of the function that verifies host key signatures was handled incorrectly.<br>
+        For host keys other than ssh-dss (DSA), key exchange succeeds even if the host key signature is invalid.<br>
+        For ssh-dss (DSA), the verification result is inverted: key exchange fails when the signature is valid and succeeds when it is invalid.
+      </dd>
+      <dt>Impact</dt>
+      <dd>
+        An on-path attacker can impersonate the legitimate server. As a result, credentials and communication contents may be stolen or tampered with.<br>
+        In addition, Tera Term cannot connect to legitimate servers that use ssh-dss host keys.
+      </dd>
+      <dt>Discovered by</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-2">
+    <h3>Key exchange continues after host key signature verification fails, and encryption may start without keys being set</h3>
+    <dl>
+      <dt>Affected Versions</dt>
+      <dd>TTSSH2 1.03 (UTF-8 TeraTerm Pro 2.07e) through 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>Description</dt>
+      <dd>
+        Failures of host key signature verification were not handled correctly.<br>
+        1. In the initial key exchange of a connection, if a malicious server or an on-path attacker sends an invalid signature, either a NULL pointer is dereferenced or cipher processing proceeds without keys being set.<br>
+        2. In a key re-exchange, if a malicious server sends an invalid signature, freed memory is accessed.
+      </dd>
+      <dt>Impact</dt>
+      <dd>
+        1. As a result, Tera Term may terminate abnormally, or packets encrypted with a predictable key may be sent during the brief period before the connection is closed.<br>
+        2. As a result, Tera Term may terminate abnormally.
+      </dd>
+      <dt>Discovered by</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-3">
+    <h3>Signatures of RSA host keys shorter than 768 bits are not verified when short RSA host keys are allowed</h3>
+    <dl>
+      <dt>Affected Versions</dt>
+      <dd>TTSSH2 2.48 (Tera Term 4.60) through 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>Description</dt>
+      <dd>
+        When connecting to a server with an RSA host key shorter than 768 bits, the host key signature is not verified.<br>
+        Therefore, key exchange succeeds even if the host key signature is invalid.
+      </dd>
+      <dt>Impact</dt>
+      <dd>
+        An on-path attacker can impersonate a legitimate server that uses an RSA host key shorter than 768 bits. As a result, credentials and communication contents may be stolen or tampered with.<br>
+        This issue occurs only when connections to servers with short RSA host keys are allowed (EnableRsaShortKeyServer=1). By default, this setting does not allow them.
+      </dd>
+      <dt>Discovered by</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-4">
+    <h3>Heap corruption and out-of-bounds memory read caused by a crafted RSA key signature</h3>
+    <dl>
+      <dt>Affected Versions</dt>
+      <dd>TTSSH2 1.00 alpha1 (UTF-8 TeraTerm Pro 2.05) through 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>Description</dt>
+      <dd>
+        A pointer that did not point to the beginning of allocated memory was passed to realloc(). In addition, the lengths in received signatures were processed without proper validation.<br>
+        When connecting to a malicious server, or when an on-path attacker is present, heap corruption or out-of-bounds memory reads may occur.<br>
+        Because this issue occurs before the host key check (comparison with known_hosts), it can occur even when connecting to a server for the first time.
+      </dd>
+      <dt>Impact</dt>
+      <dd>As a result, Tera Term may terminate abnormally.</dd>
+      <dt>Discovered by</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-5">
+    <h3>Out-of-bounds memory read caused by a crafted DSA key signature</h3>
+    <dl>
+      <dt>Affected Versions</dt>
+      <dd>TTSSH2 1.00 beta1 (UTF-8 TeraTerm Pro 2.07) through 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>Description</dt>
+      <dd>
+        The lengths in received signatures were processed without proper validation.<br>
+        When connecting to a malicious server, or when an on-path attacker is present, out-of-bounds memory reads may occur.<br>
+        Because this issue occurs before the host key check (comparison with known_hosts), it can occur even when connecting to a server for the first time.
+      </dd>
+      <dt>Impact</dt>
+      <dd>As a result, Tera Term may terminate abnormally.</dd>
+      <dt>Discovered by</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-6">
+    <h3>Random numbers continue to be generated after random number generator initialization fails</h3>
+    <dl>
+      <dt>Affected Versions</dt>
+      <dd>
+        Binaries of TTSSH2 2.76 (Tera Term 4.90) through 2.94 (Tera Term 4.108) distributed by the TeraTerm Project<br>
+        Binaries of TTSSH2 3.0 (Tera Term 5.0) through 3.7.2 (Tera Term 5.7.2) built with OpenSSL (not distributed by the TeraTerm Project)
+      </dd>
+      <dt>Description</dt>
+      <dd>When built with OpenSSL, random numbers continue to be generated even if initialization of the random number generator fails, so predictable random numbers are used.</dd>
+      <dt>Impact</dt>
+      <dd>
+        If the private key used in key exchange can be predicted, a third party eavesdropping on the communication may be able to compute the shared secret and decrypt the entire session.<br>
+        Initialization of the random number generator fails only in situations that are unlikely in a normal Windows environment, such as when a seed cannot be obtained from the OS random source or when memory allocation fails. It is difficult to cause this intentionally from outside.<br>
+        Binaries of TTSSH2 3.0 (Tera Term 5.0) and later distributed by the TeraTerm Project use LibreSSL and are not affected by this issue.
+      </dd>
+      <dt>Discovered by</dt>
+      <dd>Liheng Ji, Tsinghua University</dd>
+    </dl>
+  </section>
+
+  <h2>Solution</h2>
+  <p>
+    These issues were fixed in TTSSH2 3.7.3 (Tera Term 5.7.3). Please use the latest release in the Tera Term 5.x series.<br>
+    There are no plans to provide a fix for the Tera Term 4.x series.
+  </p>
+
+  <h2>Acknowledgment</h2>
+  <p>
+    We would like to thank Liheng Ji, Tsinghua University for reporting vulnerability No. 6, and IPA and JPCERT/CC for their cooperation.
+  </p>
+
+  <h2>History</h2>
+  <ul>
+    <li>December 29, 2026 First release</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>Email: TeraTerm-<span class="nospam">nospam-</span>contact<svg class="atmark" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M14 15c2 2 5 1 5-3" fill="none" stroke="currentColor" stroke-width="2"/>
+  </svg>groups.io</p>
+</body>
+</html>

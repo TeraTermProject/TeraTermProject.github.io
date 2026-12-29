@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- meta http-equiv="Content-Type" content="text/html; charset=UTF-8" -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <link rel="stylesheet" type="text/css" href="sa.css">
+  <link rel="stylesheet" type="text/css" href="sa-responsive.css">
+  <title>TTSSH2 における複数の脆弱性</title>
+</head>
+
+<body>
+  <h1>TTSSH2 における複数の脆弱性</h1>
+  <p>
+    公開日: 2026-12-29
+  </p>
+
+  <h2>概要</h2>
+  <p>
+    Tera Term は SSH 接続を可能にするプラグイン TTSSH2 を同梱しています。<br>
+    TTSSH2 には複数の脆弱性があります。
+  </p>
+  <table class="summary">
+    <thead>
+      <tr><th>No.</th><th>概要</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><a href="#detail-1">1</a></td><td>ホスト鍵の署名を正しく検証しない</td></tr>
+      <tr><td><a href="#detail-2">2</a></td><td>ホスト鍵の署名の検証に失敗しても鍵交換の処理を続け、鍵が設定されないまま暗号化を始める可能性がある</td></tr>
+      <tr><td><a href="#detail-3">3</a></td><td>短い RSA のホスト鍵を許可したとき、768 ビット未満の RSA のホスト鍵の署名を検証しない</td></tr>
+      <tr><td><a href="#detail-4">4</a></td><td>細工した RSA 鍵の署名により、ヒープの破壊とメモリ範囲外の読み出しが起きる</td></tr>
+      <tr><td><a href="#detail-5">5</a></td><td>細工した DSA 鍵の署名により、メモリ範囲外の読み出しが起きる</td></tr>
+      <tr><td><a href="#detail-6">6</a></td><td>乱数生成器の初期化に失敗してもそのまま乱数を生成する</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="detail">各脆弱性の詳細</h2>
+  <section class="vuln" id="detail-1">
+    <h3>ホスト鍵の署名を正しく検証しない</h3>
+    <dl>
+      <dt>対象バージョン</dt>
+      <dd>TTSSH2 3.7.0 (Tera Term 5.7.0) から 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>内容</dt>
+      <dd>
+        ホスト鍵の署名を検証する関数の戻り値の扱いが正しくありませんでした。<br>
+        ssh-dss (DSA) 以外では、ホスト鍵の署名が正しくなくても鍵交換が成功します。<br>
+        ssh-dss (DSA) では署名の検証判定が逆になり、署名が正しいと鍵交換が失敗し、正しくないと成功します。
+      </dd>
+      <dt>影響</dt>
+      <dd>
+        通信経路上の攻撃者が、正規のサーバーになりすますことができます。その結果、認証情報や通信内容を盗まれたり、改ざんされたりする可能性があります。<br>
+        また、ssh-dss のホスト鍵を使う正規のサーバーに接続できません。
+      </dd>
+      <dt>発見者</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-2">
+    <h3>ホスト鍵の署名の検証に失敗しても鍵交換の処理を続け、鍵が設定されないまま暗号化を始める可能性がある</h3>
+    <dl>
+      <dt>対象バージョン</dt>
+      <dd>TTSSH2 1.03 (UTF-8 TeraTerm Pro 2.07e) から 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>内容</dt>
+      <dd>
+        ホスト鍵の署名の検証に失敗した場合の処理が正しくありませんでした。<br>
+        1. 接続時の最初の鍵交換で、悪意あるサーバーまたは通信経路上の攻撃者が正しくない署名を送ると、NULLポインタを参照するか、鍵が設定されないまま暗号の処理が進みます。<br>
+        2. 再鍵交換では、悪意あるサーバーが正しくない署名を送ると、解放済みのメモリを参照します。
+      </dd>
+      <dt>影響</dt>
+      <dd>
+        1. の結果として、Tera Term が異常終了するか、切断までのわずかな間に、予測可能な鍵で暗号化されたパケットが送信される可能性があります。<br>
+        2. の結果として、Tera Term が異常終了する可能性があります。
+      </dd>
+      <dt>発見者</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-3">
+    <h3>短い RSA のホスト鍵を許可したとき、768 ビット未満の RSA のホスト鍵の署名を検証しない</h3>
+    <dl>
+      <dt>対象バージョン</dt>
+      <dd>TTSSH2 2.48 (Tera Term 4.60) から 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>内容</dt>
+      <dd>
+        768 ビット未満の RSA のホスト鍵のサーバーに接続したとき、ホスト鍵の署名を検証しません。<br>
+        そのため、ホスト鍵の署名が正しくなくても鍵交換が成功します。
+      </dd>
+      <dt>影響</dt>
+      <dd>
+        通信経路上の攻撃者が、768 ビット未満の RSA のホスト鍵を使う正規のサーバーになりすますことができます。その結果、認証情報や通信内容を盗まれたり、改ざんされたりする可能性があります。<br>
+        なお、この問題が起きるのは、短い RSA のホスト鍵のサーバーへの接続を許可した場合 (EnableRsaShortKeyServer=1) に限られます。この設定のデフォルトは「許可しない」です。
+      </dd>
+      <dt>発見者</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-4">
+    <h3>細工した RSA 鍵の署名により、ヒープの破壊とメモリ範囲外の読み出しが起きる</h3>
+    <dl>
+      <dt>対象バージョン</dt>
+      <dd>TTSSH2 1.00 alpha1 (UTF-8 TeraTerm Pro 2.05) から 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>内容</dt>
+      <dd>
+        確保したメモリの先頭ではないポインタを realloc() に渡していました。また、受信した署名の長さを正しく検証せず処理していました。<br>
+        悪意あるサーバーに接続した場合、または通信経路上の攻撃者がいる場合に、ヒープの破壊やメモリ範囲外の読み出しが発生する可能性があります。<br>
+        この問題はホスト鍵の確認 (known_hosts との照合) より前に起きるため、初めて接続するサーバーでも影響を受けます。
+      </dd>
+      <dt>影響</dt>
+      <dd>Tera Term が異常終了する可能性があります。</dd>
+      <dt>発見者</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-5">
+    <h3>細工した DSA 鍵の署名により、メモリ範囲外の読み出しが起きる</h3>
+    <dl>
+      <dt>対象バージョン</dt>
+      <dd>TTSSH2 1.00 beta1 (UTF-8 TeraTerm Pro 2.07) から 3.7.2 (Tera Term 5.7.2)</dd>
+      <dt>内容</dt>
+      <dd>
+        受信した署名の長さを正しく検証せず処理していました。<br>
+        悪意あるサーバーに接続した場合、または通信経路上の攻撃者がいる場合に、メモリ範囲外の読み出しが発生する可能性があります。<br>
+        この問題はホスト鍵の確認 (known_hosts との照合) より前に起きるため、初めて接続するサーバーでも影響を受けます。
+      </dd>
+      <dt>影響</dt>
+      <dd>Tera Term が異常終了する可能性があります。</dd>
+      <dt>発見者</dt>
+      <dd>TeraTerm Project</dd>
+    </dl>
+  </section>
+
+  <section class="vuln" id="detail-6">
+    <h3>乱数生成器の初期化に失敗してもそのまま乱数を生成する</h3>
+    <dl>
+      <dt>対象バージョン</dt>
+      <dd>
+        TTSSH2 2.76 (Tera Term 4.90) から 2.94 (Tera Term 4.108) の配布バイナリ<br>
+        TTSSH2 3.0 (Tera Term 5.0) から 3.7.2 (Tera Term 5.7.2) を OpenSSL を使用してビルドしたバイナリ (TeraTerm Project からは配布していない)
+      </dd>
+      <dt>内容</dt>
+      <dd>OpenSSL を使用してビルドしている場合、乱数生成器の初期化に失敗してもそのまま乱数を生成するので、予測可能な乱数が使用されます。</dd>
+      <dt>影響</dt>
+      <dd>
+        鍵交換の秘密鍵が予測できると、通信を盗聴している第三者が共有の秘密を計算して、セッション全体を復号できる可能性があります。<br>
+        乱数生成器の初期化に失敗するのは、OS の乱数源からシードを取得できない場合やメモリの確保に失敗した場合など、通常の Windows 環境で発生しにくい状況です。これを外部から意図的に引き起こすことは困難です。<br>
+        TTSSH2 3.0 (Tera Term 5.0) 以降の配布バイナリは LibreSSL を使用しており、この問題の影響を受けません。
+      </dd>
+      <dt>発見者</dt>
+      <dd>Liheng Ji, Tsinghua University</dd>
+    </dl>
+  </section>
+
+  <h2>対応方法</h2>
+  <p>
+    Tera Term 5.7.3, TTSSH2 3.7.3 で問題が修正されました。Tera Term 5系の最新版を利用してください。<br>
+    Tera Term 4系向けの修正予定はありません。
+  </p>
+
+  <h2>謝辞</h2>
+  <p>
+    No.6 脆弱性発見者の Tsinghua University の Liheng Ji 様、およびご協力いただいた IPA, JPCERT/CC の方々に深く感謝申し上げます。
+  </p>
+
+  <h2>更新履歴</h2>
+  <ul>
+    <li>2026-12-29 脆弱性情報公開</li>
+  </ul>
+
+  <h2>連絡先</h2>
+  <p>メール: TeraTerm-<span class="nospam">nospam-</span>contact<svg class="atmark" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M14 15c2 2 5 1 5-3" fill="none" stroke="currentColor" stroke-width="2"/>
+  </svg>groups.io</p>
+</body>
+</html>
